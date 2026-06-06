@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>SignBridge | Text & Voice to Sign Language</title>
+    
+    <!-- Google Fonts + Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, rgba(10, 20, 40, 0.95), rgba(5, 12, 24, 0.98)), url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+            min-height: 100vh;
+            color: #eef4ff;
+            position: relative;
+        }
+
+        /* animated background particles effect */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(2px 2px at 20px 30px, #3b71e6, rgba(0,0,0,0)),
+                        radial-gradient(1px 1px at 80px 150px, #a855f7, rgba(0,0,0,0));
+            background-size: 50px 50px, 100px 100px;
+            background-repeat: repeat;
+            opacity: 0.15;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ----- GLASS NAVIGATION BAR (premium) ----- */
+        .navbar {
+            background: rgba(15, 25, 45, 0.75);
+            backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2), 0 1px 0 rgba(255,255,255,0.05) inset;
+            padding: 0.9rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid rgba(59, 113, 230, 0.3);
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo i {
+            font-size: 2rem;
+            filter: drop-shadow(0 0 6px #3b71e6);
+            background: linear-gradient(135deg, #6c9eff, #c084fc);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .logo span {
+            font-weight: 800;
+            font-size: 1.7rem;
+            letter-spacing: -0.5px;
+            background: linear-gradient(125deg, #ffffff, #b9d0ff);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            font-weight: 500;
+            color: #d6e6ff;
+            transition: 0.25s;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-links a i {
+            font-size: 1rem;
+        }
+
+        .nav-links a:hover {
+            color: #7c9eff;
+            text-shadow: 0 0 5px rgba(59,113,230,0.5);
+            transform: translateY(-1px);
+        }
+
+        .logout-btn {
+            background: rgba(59, 113, 230, 0.2);
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            border: 1px solid rgba(59, 113, 230, 0.5);
+        }
+
+        .logout-btn:hover {
+            background: #3b71e6;
+            color: white !important;
+            border-color: transparent;
+        }
+
+        /* main container */
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem 3rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Hero section */
+        .hero {
+            text-align: center;
+            margin-bottom: 2.8rem;
+        }
+
+        .hero h2 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: linear-gradient(125deg, #FFFFFF, #a0c4ff, #c084fc);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .hero p {
+            color: #b9ceff;
+            margin-top: 0.7rem;
+            font-size: 1.15rem;
+            font-weight: 400;
+        }
+
+        /* TWO COLUMN ROW LAYOUT */
+        .dashboard-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+            margin-top: 0.5rem;
+        }
+
+        /* Left Card: Input + Voice + Text */
+        .left-panel {
+            flex: 1.2;
+            min-width: 300px;
+            background: rgba(20, 30, 55, 0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            border: 1px solid rgba(59, 113, 230, 0.4);
+            box-shadow: 0 25px 40px -15px rgba(0, 0, 0, 0.4);
+            padding: 1.8rem 1.8rem;
+            transition: all 0.2s;
+        }
+
+        /* Right Card: Animation Player */
+        .right-panel {
+            flex: 1;
+            min-width: 320px;
+            background: rgba(10, 18, 35, 0.7);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            border: 1px solid rgba(124, 58, 237, 0.4);
+            box-shadow: 0 25px 40px -15px rgba(0, 0, 0, 0.5);
+            padding: 1.5rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 4px solid #3b71e6;
+            padding-left: 14px;
+            color: #e2efff;
+        }
+
+        .section-title i {
+            font-size: 1.3rem;
+            color: #6c9eff;
+        }
+
+        /* input styling inside left panel */
+        .input-wrapper {
+            position: relative;
+            margin-bottom: 1.3rem;
+        }
+
+        .input-wrapper i {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #8ba9ff;
+            font-size: 1.2rem;
+        }
+
+        #textInput {
+            width: 100%;
+            padding: 1rem 1rem 1rem 3rem;
+            font-size: 1rem;
+            border: 1.5px solid rgba(59, 113, 230, 0.5);
+            border-radius: 60px;
+            background: rgba(10, 18, 35, 0.8);
+            color: white;
+            font-family: 'Inter', monospace;
+            transition: all 0.2s;
+            outline: none;
+            font-weight: 500;
+        }
+
+        #textInput:focus {
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.3);
+            background: rgba(20, 30, 55, 0.9);
+        }
+
+        #textInput::placeholder {
+            color: #8aa0c9;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.9rem;
+            margin: 1.5rem 0 1rem;
+        }
+
+        .btn {
+            border: none;
+            padding: 0.8rem 1.4rem;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(4px);
+            color: #eef4ff;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(105deg, #3b71e6, #7c3aed);
+            border: none;
+            box-shadow: 0 8px 18px rgba(59, 113, 230, 0.3);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(59, 113, 230, 0.5);
+        }
+
+        .btn-outline {
+            background: rgba(59, 113, 230, 0.2);
+            border: 1px solid rgba(59, 113, 230, 0.6);
+        }
+
+        .btn-outline:hover {
+            background: #3b71e6;
+            color: white;
+        }
+
+        /* sentence preview card */
+        .sentence-card {
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 1.5rem;
+            padding: 1rem 1.2rem;
+            margin: 1.2rem 0 0.5rem;
+            border-left: 4px solid #7c3aed;
+        }
+
+        .sentence-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+            color: #9bb9ff;
+            margin-bottom: 0.5rem;
+        }
+
+        .sentence-text {
+            font-size: 1.2rem;
+            font-weight: 500;
+            word-break: break-word;
+            color: #ffffff;
+            line-height: 1.4;
+        }
+
+        /* video player area */
+        .video-stage {
+            background: #03060e;
+            border-radius: 1.8rem;
+            padding: 0.8rem;
+            text-align: center;
+            box-shadow: 0 20px 30px -10px black;
+            margin-bottom: 1rem;
+        }
+
+        video {
+            width: 100%;
+            max-width: 360px;
+            height: auto;
+            border-radius: 1.2rem;
+            background: #000000;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            border: 1px solid rgba(124, 58, 237, 0.4);
+        }
+
+        .play-glow {
+            background: linear-gradient(115deg, #3b71e6, #a855f7);
+            padding: 0.8rem 1.8rem;
+            border-radius: 60px;
+            font-weight: bold;
+            font-size: 1rem;
+            width: 100%;
+            justify-content: center;
+            box-shadow: 0 6px 18px rgba(59, 113, 230, 0.4);
+            margin-top: 0.5rem;
+        }
+
+        .play-glow:hover {
+            transform: scale(1.02);
+            box-shadow: 0 12px 28px rgba(124, 58, 237, 0.6);
+        }
+
+        .status-message {
+            font-size: 0.8rem;
+            margin-top: 0.6rem;
+            color: #b9d0ff;
+            text-align: center;
+        }
+
+        .text-fallback {
+            margin-top: 1rem;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 0.6rem;
+            border-radius: 1.2rem;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #cddcff;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            font-size: 0.75rem;
+            color: #6c86a3;
+        }
+
+        hr {
+            margin: 1rem 0;
+            border-color: rgba(59, 113, 230, 0.3);
+        }
+
+        @media (max-width: 850px) {
+            .dashboard-row {
+                flex-direction: column;
+            }
+            .hero h2 {
+                font-size: 2rem;
+            }
+            .container {
+                padding: 0 1.2rem 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- PREMIUM NAVBAR -->
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="logo">
+            <i class="fas fa-hands"></i>
+            <span>SignBridge</span>
+        </div>
+        <div class="nav-links">
+            <a href="/word">WordRecognition</a>
+            <a href="/gesture"><i class="fas fa-gesture"></i>GestureToVoice</a>
+             <a href="/userlog.html"><i class="fas fa-gesture"></i>Home</a>
+           
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="hero">
+        <h2><i class="fas fa-hand-peace"></i> Voice & Text → Sign Language</h2>
+        <p>Speak, type, and watch your words turn into expressive sign animations</p>
+    </div>
+
+    <!-- TWO COLUMN ROW: Left = Text/Voice | Right = Animation -->
+    <div class="dashboard-row">
+        
+        <!-- LEFT SECTION: Input + Voice + Sentence -->
+        <div class="left-panel">
+            <div class="section-title">
+                <i class="fas fa-keyboard"></i> 
+                <span>1. Enter your message</span>
+            </div>
+            
+            <form method="POST" id="mainForm" action="/demo">
+                <div class="input-wrapper">
+                    <i class="fas fa-pen-alt"></i>
+                    <input type="text" id="textInput" name="sen" placeholder="Type a sentence... e.g., 'Hello, nice to meet you'" required autocomplete="off">
+                </div>
+                
+                <div class="btn-group">
+                    <button type="button" class="btn btn-outline" onclick="startVoice()">
+                        <i class="fas fa-microphone-alt"></i> Speak
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-arrow-right-to-bracket"></i> Convert
+                    </button>
+                </div>
+                <div id="voiceStatus" class="status-message"></div>
+            </form>
+            
+            <!-- live sentence preview (only shown if backend returns text) -->
+            {% if text %}
+            <div class="sentence-card">
+                <div class="sentence-label">
+                    <i class="fas fa-comment-dots"></i> CURRENT SENTENCE
+                </div>
+                <div class="sentence-text" id="textOutput">
+                    {{ text }}
+                </div>
+            </div>
+            {% else %}
+            <div class="sentence-card" style="opacity:0.7;">
+                <div class="sentence-label">
+                    <i class="fas fa-info-circle"></i> SENTENCE PREVIEW
+                </div>
+                <div class="sentence-text" id="textOutput" style="font-style:italic;">
+                    Your converted sentence will appear here
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- RIGHT SECTION: Animation Video Player -->
+        <div class="right-panel">
+            <div class="section-title">
+                <i class="fas fa-film"></i>
+                <span>2. Sign Animation Studio</span>
+            </div>
+
+            {% for img in text1 %}
+                <img src="{{ img }}" alt="path wrong">
+            {% endfor %}
+            
+            <div class="video-stage">
+                <video id="player" muted playsinline poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' viewBox='0 0 400 400'%3E%3Crect width='100%25' height='100%25' fill='%2311182b'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%233b71e6' font-size='20'%3E🎬 Sign Player%3C/text%3E%3C/svg%3E"></video>
+                <button onclick="playAnimation()" class="btn play-glow">
+                    <i class="fas fa-play-circle"></i> ▶ Play Animation Sequence
+                </button>
+                <div id="fallbackHint" class="text-fallback" style="display: none;">
+                    <i class="fas fa-info-circle"></i> Waiting for sign sequence...
+                </div>
+            </div>
+            <div class="status-message" style="font-size:0.7rem; margin-top: 0.5rem;">
+                <i class="fas fa-universal-access"></i> Signs play one after another
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <i class="fas fa-hands-helping"></i> Bridging communication through visual language — every sign matters
+    </footer>
+</div>
+
+<script>
+    // ======================= LOAD SEQUENCE FROM FLASK (dynamic) =======================
+    let sequence = [];
+
+    // Fetch sequence data from Jinja2 embedded (exactly as backend passes)
+    {% if output %}
+        sequence = [
+            {% for item in output %}
+                {% if item.type == 'video' %}
+                    "{{ url_for('static', filename=item.value + '.mp4') }}",
+                {% else %}
+                    "TEXT:{{ item.value }}",
+                {% endif %}
+            {% endfor %}
+        ];
+    {% endif %}
+
+    // DOM elements
+    const player = document.getElementById('player');
+    const fallbackHint = document.getElementById('fallbackHint');
+    const textOutputDiv = document.getElementById('textOutput');
+
+    // Enhanced playAnimation with smooth sequential playback
+    function playAnimation() {
+        // Stop any ongoing video
+        if (player && !player.paused) {
+            player.pause();
+            player.currentTime = 0;
+        }
+        if (fallbackHint) fallbackHint.style.display = 'none';
+        
+        if (!sequence || sequence.length === 0) {
+            if (fallbackHint) {
+                fallbackHint.style.display = 'block';
+                fallbackHint.innerHTML = '<i class="fas fa-exclamation-triangle"></i> No sign sequence. Please type and click "Convert" first.';
+            }
+            return;
+        }
+
+        let index = 0;
+        // store original sentence text to restore later (avoid permanent overwrite)
+        let originalSentence = "";
+        if (textOutputDiv) {
+            originalSentence = textOutputDiv.innerText || textOutputDiv.innerHTML;
+        }
+        
+        function playNext() {
+            if (index >= sequence.length) {
+                // restore original sentence after full sequence finishes
+                if (textOutputDiv && originalSentence && !textOutputDiv.innerHTML.includes("Temporary")) {
+                    // keep as original
+                } else if (textOutputDiv && originalSentence) {
+                    textOutputDiv.innerHTML = originalSentence;
+                }
+                if (fallbackHint) fallbackHint.style.display = 'none';
+                return;
+            }
+
+            let item = sequence[index];
+
+            if (item.startsWith("TEXT:")) {
+                // Show text alternative gracefully
+                const fallbackMsg = item.replace("TEXT:", "");
+                if (textOutputDiv) {
+                    // Temporarily show current word being spoken in sign language
+                    const originalContent = textOutputDiv.innerHTML;
+                    textOutputDiv.innerHTML = `<i class="fas fa-sign-language"></i> ${fallbackMsg} `;
+                    setTimeout(() => {
+                        if (textOutputDiv && textOutputDiv.innerHTML.includes(fallbackMsg)) {
+                            // restore but keep original content only if not final
+                            if (index < sequence.length - 1) {
+                                // show original but keep dynamic?
+                                textOutputDiv.innerHTML = originalContent;
+                            } else {
+                                textOutputDiv.innerHTML = originalSentence || originalContent;
+                            }
+                        }
+                    }, 800);
+                }
+                if (fallbackHint) {
+                    fallbackHint.style.display = 'block';
+                    fallbackHint.innerHTML = `<i class="fas fa-comment"></i> Sign not available: “${fallbackMsg}” (text preview)`;
+                    setTimeout(() => {
+                        if (fallbackHint && index === sequence.length - 1) {
+                            fallbackHint.style.display = 'none';
+                        }
+                    }, 700);
+                }
+                index++;
+                setTimeout(playNext, 900);
+            } 
+            else {
+                // video item
+                if (player) {
+                    player.src = item;
+                    player.load();
+                    player.play().catch(e => {
+                        console.warn("Autoplay blocked:", e);
+                        if (fallbackHint) {
+                            fallbackHint.style.display = 'block';
+                            fallbackHint.innerHTML = '<i class="fas fa-play-circle"></i> Click play button to continue sign animation';
+                        }
+                    });
+                    
+                    player.onended = function () {
+                        index++;
+                        playNext();
+                    };
+                    
+                    player.onerror = function () {
+                        console.error("Video error:", item);
+                        index++;
+                        playNext();
+                    };
+                } else {
+                    index++;
+                    playNext();
+                }
+            }
+        }
+
+        // reset any leftover text highlights before start
+        if (textOutputDiv && originalSentence) {
+            textOutputDiv.innerHTML = originalSentence;
+        }
+        playNext();
+    }
+
+    // ======================= VOICE RECOGNITION (sleek) =======================
+    function startVoice() {
+        const voiceStatus = document.getElementById('voiceStatus');
+        if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+            voiceStatus.innerHTML = '<i class="fas fa-microphone-slash"></i> Voice recognition not supported in this browser.';
+            voiceStatus.style.color = '#ff9f7c';
+            setTimeout(() => voiceStatus.innerHTML = '', 2800);
+            return;
+        }
+        
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        
+        voiceStatus.innerHTML = '<i class="fas fa-microphone-alt fa-fw fa-beat"></i> Listening... speak now';
+        voiceStatus.style.color = '#9bc0ff';
+        
+        recognition.start();
+        
+        recognition.onresult = function(event) {
+            const spokenText = event.results[0][0].transcript;
+            const textInput = document.getElementById('textInput');
+            if (textInput) {
+                textInput.value = spokenText;
+                voiceStatus.innerHTML = `<i class="fas fa-check-circle"></i> Recognized: "${spokenText.substring(0, 55)}"`;
+                voiceStatus.style.color = '#a3e0b0';
+                setTimeout(() => {
+                    if (voiceStatus) voiceStatus.innerHTML = '';
+                }, 2300);
+            }
+        };
+        
+        recognition.onerror = function(event) {
+            let errorMsg = 'Voice recognition failed';
+            if (event.error === 'not-allowed') errorMsg = 'Microphone access denied. Allow mic.';
+            else if (event.error === 'no-speech') errorMsg = 'No speech detected. Try again.';
+            voiceStatus.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${errorMsg}`;
+            voiceStatus.style.color = '#ffa098';
+            setTimeout(() => {
+                if (voiceStatus) voiceStatus.innerHTML = '';
+            }, 3000);
+        };
+        
+        recognition.onend = function() {
+            if (voiceStatus && voiceStatus.innerHTML.includes('Listening')) {
+                setTimeout(() => {
+                    if (voiceStatus && !voiceStatus.innerHTML.includes('Recognized'))
+                        voiceStatus.innerHTML = '';
+                }, 600);
+            }
+        };
+    }
+
+    // Preload first video if sequence exists for faster response
+    if (sequence && sequence.length > 0 && player) {
+        let firstVideo = sequence.find(item => !item.startsWith("TEXT:"));
+        if (firstVideo && typeof firstVideo === 'string') {
+            player.preload = 'metadata';
+            player.src = firstVideo;
+        }
+    }
+    
+    // button click haptic feedback
+    const playBtns = document.querySelectorAll('.play-glow');
+    playBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            btn.style.transform = 'scale(0.97)';
+            setTimeout(() => { btn.style.transform = ''; }, 120);
+        });
+    });
+    
+    // If sentence exists but no output sequence
+    {% if text and not output %}
+        if (fallbackHint) {
+            fallbackHint.style.display = 'block';
+            fallbackHint.innerHTML = '<i class="fas fa-info-circle"></i> No sign sequence generated — click Convert to generate signs.';
+        }
+    {% endif %}
+    
+    // Form submission loader feedback
+    const mainForm = document.getElementById('mainForm');
+    if (mainForm) {
+        mainForm.addEventListener('submit', function() {
+            const submitBtn = mainForm.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Converting...';
+                setTimeout(() => {
+                    // This will be replaced on page reload, but just for UX
+                }, 100);
+            }
+        });
+    }
+</script>
+
+</body>
+</html>
